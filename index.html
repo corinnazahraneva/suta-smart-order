@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUTA Smart Order | Sudut Tawa Coffee</title>
+<!--
+  SUTA Smart Order - Kelompok 5, Konsep Sistem Informasi, Universitas Jambi.
+  Satu file HTML, tanpa library. Data tersimpan di localStorage browser (mode demo).
+
+  Cara pakai di GitHub Pages:
+  1. Simpan file ini sebagai index.html di repository.
+  2. Settings > Pages > Deploy from a branch > pilih branch main, folder /root.
+  3. Buka tautan Pages. Untuk QR meja, tambahkan parameter, contoh: ?meja=5
+
+  Catatan: menu, harga, dan stok di bawah adalah data contoh. Ganti di bagian MENU dan BAHAN.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --rose:#A8304F; --blush:#FFCDD6; --petal:#FFF3F3; --cocoa:#372A28;
+  --sun:#E9D55B; --leaf:#2F8F5B; --mute:#7A6462; --warn:#C0392B;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; font-family:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color:var(--cocoa); background:var(--petal);
+  background-image:radial-gradient(var(--blush) 1.2px,transparent 1.2px); background-size:14px 14px;
+  line-height:1.5; padding-bottom:84px;
+}
+.wrap{max-width:980px; margin:0 auto; padding:16px}
+h1,h2,h3{font-family:'Press Start 2P','Courier New',monospace; font-weight:400; line-height:1.6; margin:0}
+h1{font-size:15px; color:var(--rose)}
+h2{font-size:12px; margin-bottom:12px}
+h3{font-size:10px; margin-bottom:8px}
+p{margin:0 0 8px}
+.sub{color:var(--mute); font-size:14px; margin-top:4px}
+.top{display:flex; align-items:center; gap:12px}
+.logo{font-size:34px; line-height:1}
+.tabs{display:flex; gap:8px; flex-wrap:wrap; margin:16px 0}
+.tab{
+  font-family:'Press Start 2P','Courier New',monospace; font-size:9px; padding:11px 12px; cursor:pointer;
+  background:#fff; color:var(--rose); border:3px solid var(--rose);
+}
+.tab[aria-selected="true"]{background:var(--rose); color:#fff}
+.card{background:#fff; border:3px solid var(--rose); box-shadow:4px 4px 0 var(--blush); padding:14px; margin-bottom:16px}
+.card.soft{background:var(--petal); box-shadow:none; border-color:var(--blush)}
+.grid{display:grid; gap:12px}
+.stats{grid-template-columns:1fr 1fr}
+.cols{grid-template-columns:1fr}
+.menu{grid-template-columns:1fr}
+@media(min-width:720px){
+  .menu{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:repeat(4,1fr)}
+  .cols{grid-template-columns:repeat(3,1fr); align-items:start}
+  .two{grid-template-columns:1fr 1fr; align-items:start}
+}
+.stat b{display:block; font-family:'Press Start 2P','Courier New',monospace; font-weight:400; font-size:13px; color:var(--rose); margin-top:6px; word-break:break-word}
+.stat span{font-size:13px; color:var(--mute)}
+.banner{background:var(--sun); border:3px solid var(--cocoa); padding:10px 12px; margin-bottom:16px; font-size:14px}
+.chips{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.chip{font:inherit; font-size:14px; padding:6px 12px; border:3px solid var(--rose); background:#fff; color:var(--rose); cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--rose); color:#fff}
+.seg{display:flex; gap:0; margin-bottom:12px}
+.seg button{flex:1; font:inherit; font-weight:700; padding:10px 8px; border:3px solid var(--cocoa); background:#fff; color:var(--cocoa); cursor:pointer}
+.seg button+button{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--cocoa); color:#fff}
+.item{display:flex; align-items:center; gap:10px; border:3px solid var(--blush); background:#fff; padding:10px}
+.item .ico{font-size:28px}
+.item .info{flex:1; min-width:0}
+.item .nm{font-weight:700}
+.item .meta{font-size:13px; color:var(--mute)}
+.qty{display:flex; align-items:center; gap:8px}
+.qty output{min-width:18px; text-align:center; font-weight:700}
+.sq{width:34px; height:34px; font:inherit; font-weight:700; font-size:18px; line-height:1; border:3px solid var(--cocoa); background:var(--blush); color:var(--cocoa); cursor:pointer}
+.sq[disabled]{opacity:.35; cursor:default}
+label{display:block; font-weight:700; font-size:14px; margin:10px 0 4px}
+input,select,textarea{font:inherit; width:100%; padding:9px 10px; border:3px solid var(--cocoa); background:#fff; color:var(--cocoa); border-radius:0}
+textarea{resize:vertical; min-height:64px}
+.btn{
+  font:inherit; font-weight:700; padding:10px 16px; cursor:pointer; color:#fff; background:var(--rose);
+  border:3px solid var(--cocoa); box-shadow:3px 3px 0 var(--cocoa);
+}
+.btn:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--cocoa)}
+.btn.alt{background:#fff; color:var(--cocoa)}
+.btn.ok{background:var(--leaf)}
+.btn.small{padding:6px 10px; font-size:14px}
+.btn.block{width:100%}
+:focus-visible{outline:3px dashed var(--cocoa); outline-offset:2px}
+.row{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
+.row.top{align-items:flex-start}
+.sum{border-top:3px dashed var(--blush); margin-top:10px; padding-top:10px}
+.total{font-family:'Press Start 2P','Courier New',monospace; font-size:12px; color:var(--rose)}
+.pay{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.pay button{font:inherit; padding:10px; border:3px solid var(--rose); background:#fff; color:var(--rose); font-weight:700; cursor:pointer}
+.pay button[aria-pressed="true"]{background:var(--rose); color:#fff}
+.cartbar{
+  position:fixed; left:0; right:0; bottom:0; z-index:20; background:var(--rose); color:#fff;
+  border-top:3px solid var(--cocoa); padding:10px 16px; display:flex; justify-content:space-between; align-items:center; gap:12px;
+}
+.cartbar[hidden]{display:none}
+.cartbar .btn{background:#fff; color:var(--cocoa)}
+.ticket{border:3px solid var(--cocoa); background:#fff; box-shadow:5px 5px 0 var(--rose); padding:14px; margin-bottom:16px; position:relative}
+.ticket .code{font-family:'Press Start 2P','Courier New',monospace; font-size:13px; color:var(--rose)}
+.steps{display:flex; gap:6px; list-style:none; padding:0; margin:12px 0 0}
+.steps li{flex:1; border-top:8px solid var(--blush); padding-top:6px; font-size:13px; color:var(--mute); text-align:center}
+.steps li.done{border-color:var(--leaf); color:var(--cocoa)}
+.steps li.now{border-color:var(--rose); color:var(--rose); font-weight:700}
+.qr{display:block; width:168px; height:168px; margin:10px auto 4px; border:3px solid var(--cocoa); background:#fff}
+.tag{display:inline-block; font-size:12px; font-weight:700; padding:1px 8px; border:2px solid var(--cocoa); background:var(--blush)}
+.tag.ok{background:#CBEFD9}
+.tag.no{background:var(--sun)}
+.col h3{background:var(--blush); padding:8px 10px; border:3px solid var(--rose)}
+.order{border:3px solid var(--rose); background:#fff; padding:10px; margin-bottom:10px}
+.order ul{margin:6px 0; padding-left:18px}
+.acts{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+.empty{color:var(--mute); font-size:14px; padding:6px 2px}
+.bars .b{margin-bottom:10px}
+.bars .track{height:16px; background:var(--petal); border:3px solid var(--blush); margin-top:3px}
+.bars .fill{height:100%; background:var(--rose)}
+.bars .fill.low{background:var(--warn)}
+table{width:100%; border-collapse:collapse; font-size:14px}
+th,td{text-align:left; padding:7px 6px; border-bottom:2px solid var(--blush); vertical-align:top}
+th{font-weight:700; background:var(--petal)}
+.scroll{overflow-x:auto}
+.stars{display:flex; gap:6px; margin:4px 0 8px}
+.stars button{font-size:26px; line-height:1; background:none; border:0; cursor:pointer; filter:grayscale(1); opacity:.5; padding:0}
+.stars button[aria-pressed="true"]{filter:none; opacity:1}
+#toast{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:84px; z-index:40; max-width:92vw;
+  background:var(--cocoa); color:#fff; padding:10px 14px; border:3px solid #fff; font-size:14px;
+}
+#toast.err{background:var(--warn)}
+#toast[hidden]{display:none}
+.foot{font-size:13px; color:var(--mute); margin-top:24px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo" aria-hidden="true">☕</div>
+    <div>
+      <h1>SUTA Smart Order</h1>
+      <div class="sub">Sudut Tawa Coffee, Universitas Jambi</div>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Pilih tampilan">
+    <button class="tab" role="tab" data-a="tab" data-v="pelanggan">Pelanggan</button>
+    <button class="tab" role="tab" data-a="tab" data-v="bar">Bar dan kasir</button>
+    <button class="tab" role="tab" data-a="tab" data-v="pengelola">Pengelola</button>
+  </div>
+
+  <main id="app"></main>
+
+  <p class="foot">Mode demo: data tersimpan di browser ini saja. Untuk dipakai sungguhan, hubungkan ke database dan layanan pembayaran QRIS.</p>
+</div>
+
+<div class="cartbar" id="cartbar" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/* ============ Data dasar (ganti sesuai menu dan stok asli) ============ */
+const KEY = 'suta-smart-order-v1';
+const LAST = 'suta-last-order';
+
+const BAHAN = {
+  kopi:   {n:'Biji kopi',     u:'porsi', min:10},
+  susu:   {n:'Susu',          u:'porsi', min:10},
+  matcha: {n:'Bubuk matcha',  u:'porsi', min:8},
+  cokelat:{n:'Bubuk cokelat', u:'porsi', min:8},
+  sirup:  {n:'Sirup',         u:'porsi', min:10},
+  buah:   {n:'Buah segar',    u:'porsi', min:8},
+  teh:    {n:'Teh',           u:'porsi', min:8}
+};
+
+const MENU = [
+  {id:'americano',  n:'Americano',        k:'Coffee',     h:13000, r:{kopi:1}},
+  {id:'kopi-susu',  n:'Kopi Susu',        k:'Coffee',     h:15000, r:{kopi:1, susu:1}},
+  {id:'latte',      n:'Coffee Latte',     k:'Coffee',     h:18000, r:{kopi:1, susu:1}},
+  {id:'matcha',     n:'Matcha Latte',     k:'Non Coffee', h:20000, r:{matcha:1, susu:1}},
+  {id:'cokelat',    n:'Cokelat Dingin',   k:'Non Coffee', h:17000, r:{cokelat:1, susu:1}},
+  {id:'lemon-tea',  n:'Lemon Tea',        k:'Non Coffee', h:13000, r:{teh:1, sirup:1}},
+  {id:'strawberry', n:'Strawberry Fresh', k:'Fresh',      h:16000, r:{buah:1, sirup:1}},
+  {id:'mango',      n:'Mango Fresh',      k:'Fresh',      h:18000, r:{buah:1, sirup:1}}
+];
+const IKON = {'Coffee':'☕', 'Non Coffee':'🧋', 'Fresh':'🍓'};
+const STATUS = ['baru','proses','siap','selesai'];
+const STATUS_LABEL = {baru:'Diterima', proses:'Diproses', siap:'Siap', selesai:'Selesai'};
+
+/* ============ Penyimpanan ============ */
+function fresh(){
+  const stok = {}; Object.keys(BAHAN).forEach(k => stok[k] = 40);
+  return {seq:0, orders:[], saran:[], stok};
+}
+let lastRaw = null;
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    lastRaw = raw;
+    if(raw){ const d = JSON.parse(raw); if(d && Array.isArray(d.orders)) return d; }
+  }catch(e){}
+  return fresh();
+}
+function save(){
+  try{ const raw = JSON.stringify(db); localStorage.setItem(KEY, raw); lastRaw = raw; }catch(e){}
+}
+function reloadIfChanged(){
+  let raw = null;
+  try{ raw = localStorage.getItem(KEY); }catch(e){ return false; }
+  if(raw === lastRaw) return false;
+  db = load(); return true;
+}
+function lastId(){ try{ return localStorage.getItem(LAST); }catch(e){ return null; } }
+function setLast(id){ try{ id ? localStorage.setItem(LAST, id) : localStorage.removeItem(LAST); }catch(e){} }
+let db = load();
+
+/* ============ Util ============ */
+const $ = s => document.querySelector(s);
+const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jam = t => new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+const tgl = t => new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+const sameDay = (a,b) => new Date(a).toDateString() === new Date(b).toDateString();
+const menuById = id => MENU.find(m => m.id === id);
+const lokasi = o => o.tipe === 'meja' ? 'Meja ' + o.meja : 'Pre-order, ambil ' + o.ambil + ' menit lagi';
+
+let toastTimer;
+function toast(msg, kind){
+  const t = $('#toast');
+  t.textContent = msg; t.className = kind === 'err' ? 'err' : ''; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3200);
+}
+
+/* ============ State tampilan ============ */
+const params = new URLSearchParams(location.search);
+const mejaAwal = Math.min(12, Math.max(1, parseInt(params.get('meja'), 10) || 1));
+const ui = {
+  view: ['pelanggan','bar','pengelola'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'pelanggan',
+  kat: 'Semua', tipe: 'meja', meja: mejaAwal, ambil: '15',
+  cart: {}, bayar: 'qris', nama: '', catatan: '', rating: 0
+};
+
+/* ============ QR simulasi ============ */
+function qrSvg(seed){
+  const N = 25; let h = 2166136261;
+  for(const c of seed){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1000) / 1000; };
+  const finder = (x,y) => (x<8&&y<8) || (x>N-9&&y<8) || (x<8&&y>N-9);
+  let d = '';
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+    let on;
+    if(finder(x,y)){
+      const fx = x<8 ? x : (x>N-9 ? x-(N-8) : x), fy = y<8 ? y : y-(N-8);
+      const ring = Math.max(Math.abs(fx-3.5), Math.abs(fy-3.5));
+      on = ring<=3 && (ring>=2.5 || ring<=1.5);
+    } else on = rnd() > .55;
+    if(on) d += `M${x} ${y}h1v1h-1z`;
+  }
+  return `<svg class="qr" viewBox="-1 -1 ${N+2} ${N+2}" role="img" aria-label="QRIS simulasi untuk ${esc(seed)}"><path d="${d}" fill="#372A28"/></svg>`;
+}
+
+/* ============ Tampilan pelanggan ============ */
+function cartInfo(){
+  let n = 0, total = 0;
+  for(const [id,q] of Object.entries(ui.cart)){ n += q; total += q * menuById(id).h; }
+  return {n, total};
+}
+
+function lacakHTML(){
+  const o = db.orders.find(x => x.id === lastId());
+  if(!o) return '';
+  const idx = STATUS.indexOf(o.status);
+  const bayar = o.lunas
+    ? '<span class="tag ok">Sudah dibayar</span>'
+    : (o.bayar === 'qris' ? '<span class="tag no">Menunggu pembayaran QRIS</span>' : '<span class="tag no">Bayar tunai di kasir</span>');
+  const qris = (!o.lunas && o.bayar === 'qris')
+    ? `<div class="sum">${qrSvg(o.id)}<p class="sub" style="text-align:center">Kode QRIS simulasi. Di versi nyata, kode ini dibuat oleh penyedia pembayaran.</p>
+       <button class="btn ok block" data-a="bayar-sim" data-id="${o.id}">Saya sudah bayar</button></div>` : '';
+  const steps = STATUS.map((s,i) => `<li class="${i<idx?'done':(i===idx?'now':'')}">${STATUS_LABEL[s]}</li>`).join('');
+  const items = o.items.map(i => `${i.q}x ${esc(i.n)}`).join(', ');
+  const aksi = o.status === 'selesai'
+    ? `<div class="sum"><button class="btn alt block" data-a="pesan-lagi">Pesan lagi</button></div>` : '';
+  return `<section class="ticket" aria-label="Status pesanan">
+    <div class="row top"><div class="code">${o.id}</div>${bayar}</div>
+    <p style="margin-top:8px"><b>${esc(o.nama)}</b>, ${esc(lokasi(o))}</p>
+    <p class="sub">${items}</p>
+    <div class="row"><span>Total</span><b>${rp(o.total)}</b></div>
+    <ol class="steps">${steps}</ol>
+    ${qris}${aksi}
+  </section>`;
+}
+
+function renderPelanggan(){
+  const kats = ['Semua','Coffee','Non Coffee','Fresh'];
+  const list = MENU.filter(m => ui.kat === 'Semua' || m.k === ui.kat);
+  const {n, total} = cartInfo();
+
+  const mejaOpts = Array.from({length:12}, (_,i) => `<option value="${i+1}" ${ui.meja===i+1?'selected':''}>Meja ${i+1}</option>`).join('');
+  const ambilOpts = ['10','15','20','30','45'].map(v => `<option value="${v}" ${ui.ambil===v?'selected':''}>${v} menit lagi</option>`).join('');
+
+  const menuHTML = list.map(m => {
+    const q = ui.cart[m.id] || 0;
+    return `<div class="item">
+      <div class="ico" aria-hidden="true">${IKON[m.k]}</div>
+      <div class="info"><div class="nm">${esc(m.n)}</div><div class="meta">${m.k}, ${rp(m.h)}</div></div>
+      <div class="qty">
+        <button class="sq" data-a="kurang" data-id="${m.id}" aria-label="Kurangi ${esc(m.n)}" ${q?'':'disabled'}>-</button>
+        <output aria-label="Jumlah ${esc(m.n)}">${q}</output>
+        <button class="sq" data-a="tambah" data-id="${m.id}" aria-label="Tambah ${esc(m.n)}">+</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const ringkas = Object.entries(ui.cart).map(([id,q]) => {
+    const m = menuById(id);
+    return `<div class="row"><span>${q}x ${esc(m.n)}</span><span>${rp(q*m.h)}</span></div>`;
+  }).join('');
+
+  const checkout = n ? `<section class="card" id="checkout">
+      <h2>Pesanan Anda</h2>
+      ${ringkas}
+      <div class="sum row"><span>Total</span><span class="total">${rp(total)}</span></div>
+      <label for="f-nama">Nama untuk dipanggil</label>
+      <input id="f-nama" autocomplete="name" value="${esc(ui.nama)}" placeholder="Contoh: Rina">
+      <label for="f-cat">Catatan (opsional)</label>
+      <textarea id="f-cat" placeholder="Contoh: es sedikit, gula terpisah">${esc(ui.catatan)}</textarea>
+      <label>Cara bayar</label>
+      <div class="pay">
+        <button data-a="bayar" data-v="qris" aria-pressed="${ui.bayar==='qris'}">QRIS</button>
+        <button data-a="bayar" data-v="tunai" aria-pressed="${ui.bayar==='tunai'}">Tunai di kasir</button>
+      </div>
+      <p style="margin-top:14px"><button class="btn block" data-a="kirim">Kirim pesanan</button></p>
+    </section>` : `<p class="empty">Pilih menu di atas untuk mulai memesan.</p>`;
+
+  $('#app').innerHTML = `
+    <div class="banner">Hujan di luar? Pilih <b>Pre-order</b>. Pesanan disiapkan dan siap diambil saat Anda tiba.</div>
+    <div id="lacak">${lacakHTML()}</div>
+
+    <section class="card">
+      <h2>Pesan di mana?</h2>
+      <div class="seg" role="group" aria-label="Jenis pesanan">
+        <button data-a="tipe" data-v="meja" aria-pressed="${ui.tipe==='meja'}">Di tempat</button>
+        <button data-a="tipe" data-v="preorder" aria-pressed="${ui.tipe==='preorder'}">Pre-order</button>
+      </div>
+      ${ui.tipe === 'meja'
+        ? `<label for="f-meja">Nomor meja (dari QR di meja)</label><select id="f-meja">${mejaOpts}</select>`
+        : `<label for="f-ambil">Diambil dalam</label><select id="f-ambil">${ambilOpts}</select>`}
+    </section>
+
+    <section class="card">
+      <h2>Menu</h2>
+      <div class="chips" role="group" aria-label="Kategori menu">
+        ${kats.map(k => `<button class="chip" data-a="kat" data-v="${k}" aria-pressed="${ui.kat===k}">${k}</button>`).join('')}
+      </div>
+      <div class="grid menu">${menuHTML}</div>
+    </section>
+
+    ${checkout}
+
+    <section class="card">
+      <h2>Beri saran</h2>
+      <p class="sub">Masukan Anda dipakai pengelola untuk memperbaiki menu dan layanan.</p>
+      <div class="stars" role="group" aria-label="Penilaian">
+        ${[1,2,3,4,5].map(i => `<button data-a="rate" data-v="${i}" aria-label="${i} bintang" aria-pressed="${ui.rating>=i}">⭐</button>`).join('')}
+      </div>
+      <label for="f-saran">Saran Anda</label>
+      <textarea id="f-saran" placeholder="Contoh: tolong tambah varian manis"></textarea>
+      <p style="margin-top:12px"><button class="btn alt" data-a="saran">Kirim saran</button></p>
+    </section>`;
+  updateCartbar();
+}
+
+function updateCartbar(){
+  const bar = $('#cartbar'), {n,total} = cartInfo();
+  if(ui.view !== 'pelanggan' || !n){ bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.innerHTML = `<span><b>${n} item</b>, ${rp(total)}</span><button class="btn small" data-a="ke-checkout">Lihat pesanan</button>`;
+}
+
+/* ============ Tampilan bar dan kasir ============ */
+function renderBar(){
+  const aktif = db.orders.filter(o => o.status !== 'selesai').sort((a,b) => a.t - b.t);
+  const col = (s, judul) => {
+    const os = aktif.filter(o => o.status === s);
+    const next = {baru:'proses', proses:'siap', siap:'selesai'}[s];
+    const nextLbl = {baru:'Proses', proses:'Tandai siap', siap:'Selesai'}[s];
+    return `<div class="col"><h3>${judul} (${os.length})</h3>${
+      os.length ? os.map(o => `<div class="order">
+        <div class="row top"><b>${o.id}</b><span class="tag ${o.lunas?'ok':'no'}">${o.lunas?'Lunas':(o.bayar==='qris'?'Belum bayar QRIS':'Tunai')}</span></div>
+        <div>${esc(o.nama)}, ${esc(lokasi(o))}</div>
+        <ul>${o.items.map(i => `<li>${i.q}x ${esc(i.n)}</li>`).join('')}</ul>
+        ${o.catatan ? `<p class="sub">Catatan: ${esc(o.catatan)}</p>` : ''}
+        <div class="sub">Masuk ${jam(o.t)}, total ${rp(o.total)}</div>
+        <div class="acts">
+          ${o.lunas ? '' : `<button class="btn alt small" data-a="lunas" data-id="${o.id}">Tandai lunas</button>`}
+          <button class="btn small" data-a="status" data-id="${o.id}" data-s="${next}">${nextLbl}</button>
+        </div>
+      </div>`).join('') : '<p class="empty">Belum ada pesanan.</p>'
+    }</div>`;
+  };
+  $('#app').innerHTML = `
+    <section class="card"><h2>Antrean pesanan</h2>
+      <p class="sub">Pesanan dari tampilan Pelanggan muncul di sini. Layar ini memperbarui diri tiap beberapa detik.</p></section>
+    <div class="grid cols">${col('baru','Baru')}${col('proses','Diproses')}${col('siap','Siap diambil')}</div>`;
+  updateCartbar();
+}
+
+/* ============ Tampilan pengelola ============ */
+function renderPengelola(){
+  const lunas = db.orders.filter(o => o.lunas);
+  const hari = lunas.filter(o => sameDay(o.t, Date.now()));
+  const sum = a => a.reduce((s,o) => s + o.total, 0);
+  const aktif = db.orders.filter(o => o.status !== 'selesai').length;
+
+  const terjual = {}; lunas.forEach(o => o.items.forEach(i => terjual[i.n] = (terjual[i.n]||0) + i.q));
+  const urut = Object.entries(terjual).sort((a,b) => b[1]-a[1]);
+  const maks = urut.length ? urut[0][1] : 1;
+  const bars = urut.length ? urut.map(([nm,q]) => `<div class="b"><div class="row"><span>${esc(nm)}</span><b>${q} terjual</b></div>
+      <div class="track"><div class="fill" style="width:${Math.max(4, q/maks*100)}%"></div></div></div>`).join('')
+    : '<p class="empty">Belum ada penjualan. Coba isi data contoh di bawah.</p>';
+
+  const terbaru = [...db.orders].sort((a,b) => b.t - a.t).slice(0,8);
+  const tabel = terbaru.length ? `<div class="scroll"><table><thead><tr><th>Kode</th><th>Waktu</th><th>Pesanan</th><th>Total</th><th>Status</th></tr></thead><tbody>${
+    terbaru.map(o => `<tr><td>${o.id}</td><td>${tgl(o.t)} ${jam(o.t)}</td><td>${o.items.map(i => i.q+'x '+esc(i.n)).join(', ')}</td><td>${rp(o.total)}</td><td>${STATUS_LABEL[o.status]}${o.lunas?'':', belum lunas'}</td></tr>`).join('')
+  }</tbody></table></div>` : '<p class="empty">Belum ada transaksi.</p>';
+
+  const stok = Object.entries(BAHAN).map(([k,b]) => {
+    const v = db.stok[k] ?? 0, low = v <= b.min;
+    return `<div class="b"><div class="row"><span>${b.n}${low?' <span class="tag no">Hampir habis</span>':''}</span><b>${v} ${b.u}</b></div>
+      <div class="track"><div class="fill ${low?'low':''}" style="width:${Math.min(100, v/40*100)}%"></div></div>
+      <div class="acts"><button class="btn alt small" data-a="restock" data-k="${k}">Tambah 10</button></div></div>`;
+  }).join('');
+
+  const rata = db.saran.length ? (db.saran.reduce((s,x) => s + (x.r||0), 0) / db.saran.length).toFixed(1) : '-';
+  const saran = db.saran.length ? [...db.saran].reverse().slice(0,6).map(s =>
+    `<div class="order"><div class="row"><span>${'⭐'.repeat(s.r||0) || 'Tanpa bintang'}</span><span class="sub">${tgl(s.t)}</span></div><p>${esc(s.teks)}</p></div>`).join('')
+    : '<p class="empty">Belum ada saran dari pelanggan.</p>';
+
+  $('#app').innerHTML = `
+    <div class="grid stats" style="margin-bottom:16px">
+      <div class="card stat" style="margin:0"><span>Total transaksi</span><b>${lunas.length}</b></div>
+      <div class="card stat" style="margin:0"><span>Total penjualan</span><b>${rp(sum(lunas))}</b></div>
+      <div class="card stat" style="margin:0"><span>Transaksi hari ini</span><b>${hari.length}</b></div>
+      <div class="card stat" style="margin:0"><span>Antrean aktif</span><b>${aktif}</b></div>
+    </div>
+    <div class="grid two">
+      <section class="card bars"><h2>Penjualan per menu</h2>${bars}</section>
+      <section class="card bars"><h2>Stok bahan</h2>${stok}
+        <p class="sub">Stok berkurang otomatis saat pesanan diproses di tampilan Bar dan kasir.</p></section>
+    </div>
+    <section class="card"><h2>Transaksi terbaru</h2>${tabel}</section>
+    <section class="card"><h2>Saran pelanggan</h2><p class="sub">Rata-rata bintang: ${rata}</p>${saran}</section>
+    <section class="card"><h2>Laporan dan data</h2>
+      <div class="acts">
+        <button class="btn" data-a="csv">Unduh laporan CSV</button>
+        <button class="btn alt" data-a="contoh">Isi data contoh</button>
+        <button class="btn alt" data-a="reset">Hapus semua data</button>
+      </div></section>`;
+  updateCartbar();
+}
+
+/* ============ Render utama ============ */
+function render(){
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === ui.view));
+  if(ui.view === 'pelanggan') renderPelanggan();
+  else if(ui.view === 'bar') renderBar();
+  else renderPengelola();
+}
+
+/* ============ Aksi ============ */
+function kirim(){
+  const items = Object.entries(ui.cart).map(([id,q]) => { const m = menuById(id); return {id, n:m.n, q, h:m.h}; });
+  if(!items.length) return;
+  const nama = ui.nama.trim();
+  if(!nama){ toast('Isi nama dulu agar pesanan bisa dipanggil.', 'err'); const f = $('#f-nama'); if(f) f.focus(); return; }
+  db.seq++;
+  const o = {
+    id: 'SUTA-' + String(db.seq).padStart(3,'0'), nama, tipe: ui.tipe, meja: ui.meja, ambil: ui.ambil,
+    items, total: items.reduce((s,i) => s + i.q*i.h, 0), catatan: ui.catatan.trim(),
+    bayar: ui.bayar, lunas: false, status: 'baru', t: Date.now(), stokDipotong: false
+  };
+  db.orders.push(o); save(); setLast(o.id);
+  ui.cart = {}; ui.catatan = '';
+  render();
+  toast('Pesanan ' + o.id + ' terkirim.');
+  const l = $('#lacak'); if(l) l.scrollIntoView({block:'start'});
+}
+
+function setStatus(id, s){
+  const o = db.orders.find(x => x.id === id); if(!o) return;
+  if(s === 'selesai' && !o.lunas){ toast('Tandai lunas dulu sebelum menyelesaikan pesanan.', 'err'); return; }
+  if(s === 'proses' && !o.stokDipotong){
+    o.items.forEach(it => { const m = menuById(it.id); if(!m) return;
+      Object.entries(m.r).forEach(([b,n]) => db.stok[b] = Math.max(0, (db.stok[b]||0) - n*it.q)); });
+    o.stokDipotong = true;
+  }
+  o.status = s; save(); render();
+}
+
+function contoh(){
+  let a = 7; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const nama = ['Rina','Dimas','Putri','Fajar','Salsa','Bayu','Nadia','Ilham'];
+  for(let i = 0; i < 20; i++){
+    const map = {}, n = 1 + Math.floor(rnd()*3);
+    for(let j = 0; j < n; j++){ const m = MENU[Math.floor(rnd()*MENU.length)]; map[m.id] = (map[m.id]||0) + 1 + (rnd() > .8 ? 1 : 0); }
+    const items = Object.entries(map).map(([id,q]) => { const m = menuById(id); return {id, n:m.n, q, h:m.h}; });
+    db.seq++;
+    const t = Date.now() - Math.floor(rnd()*4)*86400000 - Math.floor(rnd()*5*3600000);
+    db.orders.push({id:'SUTA-'+String(db.seq).padStart(3,'0'), nama:nama[Math.floor(rnd()*nama.length)], tipe: rnd()>.35?'meja':'preorder',
+      meja: 1+Math.floor(rnd()*12), ambil:'15', items, total: items.reduce((s,x) => s + x.q*x.h, 0), catatan:'',
+      bayar: rnd()>.4?'qris':'tunai', lunas:true, status:'selesai', t, stokDipotong:true});
+  }
+  db.saran.push({r:5, teks:'Suasana outdoor-nya enak, pesan lewat QR jadi cepat.', t:Date.now()-86400000},
+                {r:4, teks:'Tolong tambah varian kopi yang lebih manis.', t:Date.now()-3600000});
+  save(); render(); toast('Data contoh ditambahkan.');
+}
+
+function csv(){
+  const q = s => '"' + String(s).replace(/"/g,'""') + '"';
+  const rows = [['Kode','Tanggal','Jam','Nama','Lokasi','Pesanan','Total','Pembayaran','Lunas','Status']];
+  [...db.orders].sort((a,b) => a.t - b.t).forEach(o => rows.push([
+    o.id, new Date(o.t).toLocaleDateString('id-ID'), jam(o.t), o.nama, lokasi(o),
+    o.items.map(i => i.q+'x '+i.n).join('; '), o.total, o.bayar.toUpperCase(), o.lunas?'Ya':'Belum', STATUS_LABEL[o.status]
+  ]));
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'laporan-suta-' + new Date().toISOString().slice(0,10) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if(!b) return;
+  const a = b.dataset.a, id = b.dataset.id, v = b.dataset.v;
+  switch(a){
+    case 'tab': ui.view = v; location.hash = v; render(); window.scrollTo(0,0); break;
+    case 'kat': ui.kat = v; render(); break;
+    case 'tipe': ui.tipe = v; render(); break;
+    case 'tambah': ui.cart[id] = (ui.cart[id]||0) + 1; render(); break;
+    case 'kurang': if(ui.cart[id] > 1) ui.cart[id]--; else delete ui.cart[id]; render(); break;
+    case 'bayar': ui.bayar = v; render(); break;
+    case 'ke-checkout': { const c = $('#checkout'); if(c) c.scrollIntoView({block:'start'}); break; }
+    case 'kirim': kirim(); break;
+    case 'bayar-sim': { const o = db.orders.find(x => x.id === id); if(o){ o.lunas = true; save(); render(); toast('Pembayaran tercatat. Terima kasih!'); } break; }
+    case 'pesan-lagi': setLast(null); render(); break;
+    case 'rate': ui.rating = +v; render(); break;
+    case 'saran': {
+      const teks = ($('#f-saran').value || '').trim();
+      if(!teks){ toast('Tulis saran Anda dulu.', 'err'); $('#f-saran').focus(); break; }
+      db.saran.push({r: ui.rating, teks, t: Date.now()}); save(); ui.rating = 0; render(); toast('Terima kasih atas sarannya!'); break;
+    }
+    case 'status': setStatus(id, b.dataset.s); break;
+    case 'lunas': { const o = db.orders.find(x => x.id === id); if(o){ o.lunas = true; save(); render(); } break; }
+    case 'restock': db.stok[b.dataset.k] = (db.stok[b.dataset.k]||0) + 10; save(); render(); break;
+    case 'contoh': contoh(); break;
+    case 'csv': csv(); break;
+    case 'reset': if(confirm('Hapus semua pesanan, saran, dan stok? Tindakan ini tidak bisa dibatalkan.')){ db = fresh(); save(); setLast(null); render(); toast('Semua data dihapus.'); } break;
+  }
+});
+
+/* Input teks dan pilihan: disimpan tanpa menggambar ulang agar kursor tidak lompat */
+document.addEventListener('input', e => {
+  if(e.target.id === 'f-nama') ui.nama = e.target.value;
+  if(e.target.id === 'f-cat') ui.catatan = e.target.value;
+});
+document.addEventListener('change', e => {
+  if(e.target.id === 'f-meja') ui.meja = +e.target.value;
+  if(e.target.id === 'f-ambil') ui.ambil = e.target.value;
+});
+
+/* Sinkron antar tab dan pembaruan berkala */
+window.addEventListener('storage', () => { if(reloadIfChanged()) refreshLive(); });
+function refreshLive(){
+  if(ui.view === 'pelanggan'){ const l = $('#lacak'); if(l) l.innerHTML = lacakHTML(); }
+  else if(ui.view === 'bar') renderBar();
+  else renderPengelola();
+}
+setInterval(() => { if(reloadIfChanged()) refreshLive(); }, 3000);
+window.addEventListener('hashchange', () => {
+  const h = location.hash.slice(1);
+  if(['pelanggan','bar','pengelola'].includes(h) && h !== ui.view){ ui.view = h; render(); }
+});
+
+render();
+</script>
+</body>
+</html>
